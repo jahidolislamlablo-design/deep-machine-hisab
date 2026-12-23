@@ -5,10 +5,32 @@ const cors = require('cors');
 const helmet = require('helmet');
 const rateLimit = require('express-rate-limit');
 const jwt = require('jsonwebtoken');
+const crypto = require('crypto');
 const path = require('path');
 
+const User = require('./models/User');
 const Farmer = require('./models/Farmer');
 const Expense = require('./models/Expense');
+
+function hashPassword(password) {
+  const salt = crypto.randomBytes(16).toString('hex');
+  const hash = crypto.scryptSync(password, salt, 64).toString('hex');
+  return `${salt}:${hash}`;
+}
+
+function verifyPassword(password, stored) {
+  const [salt, hash] = String(stored || '').split(':');
+  if (!salt || !hash) return false;
+  const derived = crypto.scryptSync(password, salt, 64).toString('hex');
+  return crypto.timingSafeEqual(Buffer.from(hash, 'hex'), Buffer.from(derived, 'hex'));
+}
+
+function getUserFilter(req) {
+  if (!req.user || !req.user.userId || req.user.userId === 'legacy-admin') {
+    return { $or: [{ userId: null }, { userId: { $exists: false } }] };
+  }
+  return { userId: req.user.userId };
+}
 
 const app = express();
 const PORT = process.env.PORT || 5000;
@@ -61,29 +83,92 @@ app.get('/api/health', (req, res) => {
   });
 });
 
+// Register
+app.post('/api/auth/register', async (req, res) => {
+  try {
+    const { name, machineName, phone, password } = req.body;
+    if (!name || !phone || !password) {
+      return res.status(400).json({ error: 'নাম, মোবাইল নম্বর এবং পাসওয়ার্ড দিন।' });
+    }
+    const existing = await User.findOne({ phone: phone.trim() });
+    if (existing) {
+      return res.status(400).json({ error: 'এই মোবাইল নম্বর দিয়ে আগেই অ্যাকাউন্ট খোলা হয়েছে।' });
+    }
+    const user = await User.create({
+      name: name.trim(),
+      machineName: (machineName || '').trim() || 'ডিপ মেশিন সেচ ও হিসাব',
+      phone: phone.trim(),
+      passwordHash: hashPassword(password),
+    });
+    const token = jwt.sign({ userId: user._id.toString(), role: 'admin' }, JWT_SECRET, { expiresIn: '30d' });
+    res.status(201).json({
+      token,
+      role: 'admin',
+      user: { name: user.name, machineName: user.machineName, phone: user.phone },
+    });
+  } catch (err) {
+    res.status(500).json({ error: 'অ্যাকাউন্ট তৈরি করতে সমস্যা হয়েছে।' });
+  }
+});
+
 // Login
-app.post('/api/auth/login', (req, res) => {
-  const { password } = req.body;
-  if (!password) {
-    return res.status(401).json({ error: 'পাসওয়ার্ড লিখুন।' });
+app.post('/api/auth/login', async (req, res) => {
+  try {
+    const { phone, password } = req.body;
+    if (!password) {
+      return res.status(401).json({ error: 'পাসওয়ার্ড লিখুন।' });
+    }
+
+    // Legacy single-admin login (if phone is empty or 'admin')
+    if (!phone || phone.trim().toLowerCase() === 'admin') {
+      let role = null;
+      if (password === ADMIN_PASSWORD) {
+        role = 'admin';
+      } else if (VIEWER_PASSWORD && password === VIEWER_PASSWORD) {
+        role = 'viewer';
+      }
+      if (role) {
+        const token = jwt.sign({ userId: 'legacy-admin', role }, JWT_SECRET, { expiresIn: '30d' });
+        return res.json({
+          token,
+          role,
+          user: { name: 'অ্যাডমিন', machineName: 'ডিপ মেশিন সেচ ও হিসাব', phone: 'admin' },
+        });
+      }
+      return res.status(401).json({ error: 'ভুল মোবাইল নম্বর বা পাসওয়ার্ড!' });
+    }
+
+    const user = await User.findOne({ phone: phone.trim() });
+    if (!user) {
+      return res.status(401).json({ error: 'এই মোবাইল নম্বরে কোনো অ্যাকাউন্ট পাওয়া যায়নি।' });
+    }
+
+    let role = null;
+    if (verifyPassword(password, user.passwordHash)) {
+      role = 'admin';
+    } else if (user.viewerPassword && password === user.viewerPassword) {
+      role = 'viewer';
+    } else {
+      return res.status(401).json({ error: 'ভুল পাসওয়ার্ড! আবার চেষ্টা করুন।' });
+    }
+
+    const token = jwt.sign({ userId: user._id.toString(), role }, JWT_SECRET, { expiresIn: '30d' });
+    res.json({
+      token,
+      role,
+      user: { name: user.name, machineName: user.machineName, phone: user.phone },
+    });
+  } catch (err) {
+    res.status(500).json({ error: 'লগইন করতে সমস্যা হয়েছে।' });
   }
-  let role = null;
-  if (password === ADMIN_PASSWORD) {
-    role = 'admin';
-  } else if (VIEWER_PASSWORD && password === VIEWER_PASSWORD) {
-    role = 'viewer';
-  } else {
-    return res.status(401).json({ error: 'ভুল পাসওয়ার্ড! আবার চেষ্টা করুন।' });
-  }
-  const token = jwt.sign({ role }, JWT_SECRET, { expiresIn: '30d' });
-  res.json({ token, role });
 });
 
 // Dashboard Summary
 app.get('/api/summary', requireAuth, async (req, res) => {
   try {
     const { season } = req.query;
-    const filter = season && season !== 'সব' ? { season } : {};
+    const filter = { ...getUserFilter(req) };
+    if (season && season !== 'সব') filter.season = season;
 
     const farmers = await Farmer.find(filter);
     const expenses = await Expense.find(filter);
@@ -125,7 +210,7 @@ app.get('/api/summary', requireAuth, async (req, res) => {
 app.get('/api/farmers', requireAuth, async (req, res) => {
   try {
     const { season, search, onlyDue } = req.query;
-    const filter = {};
+    const filter = { ...getUserFilter(req) };
     if (season && season !== 'সব') filter.season = season;
     if (onlyDue === 'true') filter.dueAmount = { $gt: 0 };
     if (search) {
@@ -143,7 +228,11 @@ app.get('/api/farmers', requireAuth, async (req, res) => {
 
 app.post('/api/farmers', requireAuth, requireAdmin, async (req, res) => {
   try {
-    const farmer = new Farmer(req.body);
+    const data = { ...req.body };
+    if (req.user.userId && req.user.userId !== 'legacy-admin') {
+      data.userId = req.user.userId;
+    }
+    const farmer = new Farmer(data);
     await farmer.save();
     res.status(201).json(farmer);
   } catch (err) {
@@ -195,7 +284,7 @@ app.delete('/api/farmers/:id', requireAuth, requireAdmin, async (req, res) => {
 app.get('/api/expenses', requireAuth, async (req, res) => {
   try {
     const { season, category } = req.query;
-    const filter = {};
+    const filter = { ...getUserFilter(req) };
     if (season && season !== 'সব') filter.season = season;
     if (category && category !== 'সব') filter.category = category;
     const expenses = await Expense.find(filter).sort({ date: -1, createdAt: -1 });
@@ -207,7 +296,11 @@ app.get('/api/expenses', requireAuth, async (req, res) => {
 
 app.post('/api/expenses', requireAuth, requireAdmin, async (req, res) => {
   try {
-    const expense = new Expense(req.body);
+    const data = { ...req.body };
+    if (req.user.userId && req.user.userId !== 'legacy-admin') {
+      data.userId = req.user.userId;
+    }
+    const expense = new Expense(data);
     await expense.save();
     res.status(201).json(expense);
   } catch (err) {

@@ -2,6 +2,11 @@ const mongoose = require('mongoose');
 
 const expenseSchema = new mongoose.Schema(
   {
+    userId: {
+      type: mongoose.Schema.Types.ObjectId,
+      ref: 'User',
+      index: true,
+    },
     category: {
       type: String,
       enum: ['ড্রাইভার', 'বিদ্যুৎ', 'মেরামত', 'অন্যান্য'],

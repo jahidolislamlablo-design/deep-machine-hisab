@@ -10,17 +10,33 @@
   <link rel="stylesheet" href="style.css" />
 </head>
 <body>
-  <!-- Login Screen -->
+  <!-- Login / Register Screen -->
   <div id="loginScreen" class="login-screen">
     <div class="login-card">
       <div class="login-icon">💧</div>
       <h1>ডিপ মেশিন সেচ ও হিসাব</h1>
-      <p>হিসাব দেখতে ও এন্ট্রি করতে পাসওয়ার্ড দিয়ে প্রবেশ করুন</p>
+      <p id="authSubtitle">হিসাব দেখতে ও এন্ট্রি করতে লগইন করুন</p>
+
       <form id="loginForm">
+        <input type="text" id="loginPhone" placeholder="মোবাইল নম্বর (অথবা admin)" />
         <input type="password" id="loginPassword" placeholder="পাসওয়ার্ড লিখুন" required />
         <button type="submit" class="btn btn-primary btn-full">প্রবেশ করুন</button>
       </form>
+
+      <form id="registerForm" class="hidden">
+        <input type="text" id="regName" placeholder="আপনার নাম *" required />
+        <input type="text" id="regMachine" placeholder="মেশিনের নাম (যেমন: করিম ডিপ মেশিন)" />
+        <input type="text" id="regPhone" placeholder="মোবাইল নম্বর *" required />
+        <input type="password" id="regPassword" placeholder="পাসওয়ার্ড *" required />
+        <button type="submit" class="btn btn-primary btn-full">অ্যাকাউন্ট তৈরি করুন</button>
+      </form>
+
       <p id="loginError" class="error-text"></p>
+      <p style="margin-top: 1rem; font-size: 0.9rem;">
+        <a href="#" id="toggleAuthMode" style="color: var(--primary); font-weight: 600; text-decoration: none;">
+          নতুন অ্যাকাউন্ট খুলুন
+        </a>
+      </p>
     </div>
   </div>
 

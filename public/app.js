@@ -12,6 +12,9 @@ const bnFormat = (num) => Number(num || 0).toLocaleString('bn-BD');
 const loginScreen = document.getElementById('loginScreen');
 const appContainer = document.getElementById('appContainer');
 const loginForm = document.getElementById('loginForm');
+const registerForm = document.getElementById('registerForm');
+const toggleAuthMode = document.getElementById('toggleAuthMode');
+const authSubtitle = document.getElementById('authSubtitle');
 const loginError = document.getElementById('loginError');
 const seasonFilter = document.getElementById('seasonFilter');
 
@@ -41,6 +44,20 @@ function restoreUiState() {
 
 function setupEventListeners() {
   loginForm.addEventListener('submit', handleLogin);
+  registerForm.addEventListener('submit', handleRegister);
+  toggleAuthMode.addEventListener('click', (e) => {
+    e.preventDefault();
+    loginError.textContent = '';
+    const isLoginVisible = !loginForm.classList.contains('hidden');
+    loginForm.classList.toggle('hidden', isLoginVisible);
+    registerForm.classList.toggle('hidden', !isLoginVisible);
+    authSubtitle.textContent = isLoginVisible
+      ? 'আপনার নিজের মেশিনের হিসাব রাখতে অ্যাকাউন্ট খুলুন'
+      : 'হিসাব দেখতে ও এন্ট্রি করতে লগইন করুন';
+    toggleAuthMode.textContent = isLoginVisible
+      ? 'আগে থেকেই অ্যাকাউন্ট আছে? লগইন করুন'
+      : 'নতুন অ্যাকাউন্ট খুলুন';
+  });
   document.getElementById('logoutBtn').addEventListener('click', logout);
   document.getElementById('printBtn').addEventListener('click', () => {
     document.getElementById('headerDropdown').classList.add('hidden');
@@ -143,31 +160,70 @@ async function apiFetch(path, options = {}) {
 async function handleLogin(e) {
   e.preventDefault();
   loginError.textContent = '';
+  const phone = document.getElementById('loginPhone').value.trim();
   const password = document.getElementById('loginPassword').value;
   try {
     const res = await fetch(`${API_BASE}/auth/login`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ password }),
+      body: JSON.stringify({ phone, password }),
     });
     const data = await res.json();
     if (!res.ok) {
-      loginError.textContent = data.error || 'ভুল পাসওয়ার্ড';
+      loginError.textContent = data.error || 'ভুল তথ্য';
       return;
     }
-    authToken = data.token;
-    userRole = data.role || 'admin';
-    localStorage.setItem('dm_token', authToken);
-    localStorage.setItem('dm_role', userRole);
-    showApp();
+    saveAuthAndShow(data);
   } catch (err) {
     loginError.textContent = 'সার্ভারের সাথে সংযোগ করা যাচ্ছে না।';
   }
 }
 
+async function handleRegister(e) {
+  e.preventDefault();
+  loginError.textContent = '';
+  const payload = {
+    name: document.getElementById('regName').value.trim(),
+    machineName: document.getElementById('regMachine').value.trim(),
+    phone: document.getElementById('regPhone').value.trim(),
+    password: document.getElementById('regPassword').value,
+  };
+  try {
+    const res = await fetch(`${API_BASE}/auth/register`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(payload),
+    });
+    const data = await res.json();
+    if (!res.ok) {
+      loginError.textContent = data.error || 'অ্যাকাউন্ট তৈরি করা যায়নি';
+      return;
+    }
+    saveAuthAndShow(data);
+  } catch (err) {
+    loginError.textContent = 'সার্ভারের সাথে সংযোগ করা যাচ্ছে না।';
+  }
+}
+
+function saveAuthAndShow(data) {
+  authToken = data.token;
+  userRole = data.role || 'admin';
+  localStorage.setItem('dm_token', authToken);
+  localStorage.setItem('dm_role', userRole);
+  if (data.user && data.user.machineName) {
+    localStorage.setItem('dm_machine', data.user.machineName);
+  }
+  showApp();
+}
+
 function showApp() {
   loginScreen.classList.add('hidden');
   appContainer.classList.remove('hidden');
+  const savedMachine = localStorage.getItem('dm_machine');
+  if (savedMachine) {
+    const h1 = document.querySelector('.header-center h1');
+    if (h1) h1.innerHTML = `<span class="logo-sm">💧</span> ${escapeHtml(savedMachine)}`;
+  }
   document.getElementById('addFarmerBtn').classList.toggle('hidden', !isAdmin());
   document.getElementById('addExpenseBtn').classList.toggle('hidden', !isAdmin());
   loadAllData();

@@ -2,6 +2,11 @@ const mongoose = require('mongoose');
 
 const farmerSchema = new mongoose.Schema(
   {
+    userId: {
+      type: mongoose.Schema.Types.ObjectId,
+      ref: 'User',
+      index: true,
+    },
     name: {
       type: String,
       required: [true, 'কৃষকের নাম আবশ্যক'],
