@@ -117,9 +117,9 @@ body {
   align-items: center;
 }
 
-.logo {
-  font-size: 2rem;
-  line-height: 1.1;
+.logo-sm {
+  font-size: 1.15rem;
+  vertical-align: middle;
 }
 
 .header-center h1 {
@@ -519,7 +519,7 @@ th {
 
 @media (max-width: 640px) {
   .top-header {
-    padding: 0.85rem 2.75rem 0.85rem 0.85rem;
+    padding: 0.85rem 3.25rem 0.85rem 4.25rem;
   }
   .header-center h1 {
     font-size: 1.2rem;
