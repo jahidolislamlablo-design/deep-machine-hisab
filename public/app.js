@@ -14,11 +14,27 @@ const seasonFilter = document.getElementById('seasonFilter');
 
 // Init
 document.addEventListener('DOMContentLoaded', () => {
+  restoreUiState();
   if (authToken) {
     showApp();
   }
   setupEventListeners();
 });
+
+function restoreUiState() {
+  const savedSeason = localStorage.getItem('dm_season');
+  if (savedSeason) seasonFilter.value = savedSeason;
+
+  const savedTab = localStorage.getItem('dm_tab');
+  if (savedTab && document.getElementById(savedTab)) {
+    document.querySelectorAll('.tab-btn').forEach((b) => {
+      b.classList.toggle('active', b.dataset.tab === savedTab);
+    });
+    document.querySelectorAll('.tab-content').forEach((c) => {
+      c.classList.toggle('active', c.id === savedTab);
+    });
+  }
+}
 
 function setupEventListeners() {
   loginForm.addEventListener('submit', handleLogin);
@@ -28,6 +44,7 @@ function setupEventListeners() {
     window.print();
   });
   seasonFilter.addEventListener('change', () => {
+    localStorage.setItem('dm_season', seasonFilter.value);
     document.getElementById('headerDropdown').classList.add('hidden');
     loadAllData();
   });
@@ -48,11 +65,33 @@ function setupEventListeners() {
   // Tabs
   document.querySelectorAll('.tab-btn').forEach((btn) => {
     btn.addEventListener('click', () => {
+      const targetTab = btn.dataset.tab;
+      localStorage.setItem('dm_tab', targetTab);
+      history.pushState({ tab: targetTab }, '');
       document.querySelectorAll('.tab-btn').forEach((b) => b.classList.remove('active'));
       document.querySelectorAll('.tab-content').forEach((c) => c.classList.remove('active'));
       btn.classList.add('active');
-      document.getElementById(btn.dataset.tab).classList.add('active');
+      document.getElementById(targetTab).classList.add('active');
     });
+  });
+
+  // Handle browser/mobile Back button
+  window.addEventListener('popstate', () => {
+    const openModal = document.querySelector('.modal:not(.hidden)');
+    if (openModal) {
+      openModal.classList.add('hidden');
+      return;
+    }
+    const activeTab = document.querySelector('.tab-btn.active')?.dataset.tab;
+    if (activeTab === 'expensesTab') {
+      localStorage.setItem('dm_tab', 'farmersTab');
+      document.querySelectorAll('.tab-btn').forEach((b) => {
+        b.classList.toggle('active', b.dataset.tab === 'farmersTab');
+      });
+      document.querySelectorAll('.tab-content').forEach((c) => {
+        c.classList.toggle('active', c.id === 'farmersTab');
+      });
+    }
   });
 
   // Close Modals
@@ -245,6 +284,8 @@ window.openFarmerModal = function (id = null) {
     }
   }
   updateLiveCalc();
+  history.pushState({ modal: 'farmerModal' }, '');
+  history.pushState({ modal: 'expenseModal' }, '');
   modal.classList.remove('hidden');
 };
 
@@ -281,6 +322,7 @@ window.openPayModal = function (id) {
   document.getElementById('payFarmerInfo').innerHTML =
     `<strong>${escapeHtml(f.name)}</strong><br>মোট বিল: ৳ ${bnFormat(f.totalBill)} | বকেয়া: <strong class="text-red">৳ ${bnFormat(f.dueAmount)}</strong>`;
   document.getElementById('payAmount').value = f.dueAmount;
+  history.pushState({ modal: 'payModal' }, '');
   document.getElementById('payModal').classList.remove('hidden');
 };
 
@@ -366,6 +408,7 @@ window.openExpenseModal = function (id = null) {
       document.getElementById('eSeason').value = seasonFilter.value;
     }
   }
+  history.pushState({ modal: 'expenseModal' }, '');
   modal.classList.remove('hidden');
 };
 
