@@ -27,15 +27,13 @@
   <!-- Main App -->
   <div id="appContainer" class="app-container hidden">
     <header class="top-header">
-      <div class="header-left">
+      <div class="header-center">
         <span class="logo">💧</span>
-        <div>
-          <h1>ডিপ মেশিন সেচ ও হিসাব</h1>
-          <small>কৃষক, বিল, বকেয়া ও মেশিন খরচের পূর্ণাঙ্গ হিসাব</small>
-        </div>
+        <h1>ডিপ মেশিন সেচ ও হিসাব</h1>
+        <small>কৃষক, বিল, বকেয়া ও মেশিন খরচের পূর্ণাঙ্গ হিসাব</small>
       </div>
       <div class="header-actions menu-wrapper">
-        <button id="menuToggleBtn" class="menu-dot-btn" title="মেনু">⋮</button>
+        <button id="menuToggleBtn" class="menu-dot-btn" title="মেনু">☰</button>
         <div id="headerDropdown" class="header-dropdown hidden">
           <div class="dropdown-item">
             <label for="seasonFilter">মৌসুম:</label>
@@ -74,7 +72,6 @@
       <div class="summary-card">
         <span class="card-label">মেশিনের মোট খরচ</span>
         <strong id="sumExpense" class="card-value text-orange">৳ ০</strong>
-        <small id="sumExpenseBreak" class="card-sub">ড্রাইভার: ৳০ | বিদ্যুৎ: ৳০ | মেরামত: ৳০</small>
       </div>
       <div class="summary-card">
         <span class="card-label">নিট ক্যাশ (আদায় - খরচ)</span>
@@ -104,6 +101,7 @@
         <table>
           <thead>
             <tr>
+              <th>ক্রম</th>
               <th>নাম ও মোবাইল</th>
               <th>জমি (কাঠা)</th>
               <th>রেট/কাঠা</th>
@@ -114,7 +112,7 @@
             </tr>
           </thead>
           <tbody id="farmersTableBody">
-            <tr><td colspan="7" class="empty-cell">লোড হচ্ছে...</td></tr>
+            <tr><td colspan="8" class="empty-cell">লোড হচ্ছে...</td></tr>
           </tbody>
         </table>
       </div>
@@ -139,6 +137,7 @@
         <table>
           <thead>
             <tr>
+              <th>ক্রম</th>
               <th>তারিখ</th>
               <th>খরচের ধরন</th>
               <th>বিবরণ</th>
@@ -147,7 +146,7 @@
             </tr>
           </thead>
           <tbody id="expensesTableBody">
-            <tr><td colspan="5" class="empty-cell">লোড হচ্ছে...</td></tr>
+            <tr><td colspan="6" class="empty-cell">লোড হচ্ছে...</td></tr>
           </tbody>
         </table>
       </div>

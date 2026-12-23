@@ -149,9 +149,6 @@ async function loadSummary() {
     document.getElementById('sumPaid').textContent = `৳ ${bnFormat(data.totalPaid)}`;
     document.getElementById('sumDue').textContent = `৳ ${bnFormat(data.totalDue)}`;
     document.getElementById('sumExpense').textContent = `৳ ${bnFormat(data.totalExpense)}`;
-    const b = data.expenseByCategory || {};
-    document.getElementById('sumExpenseBreak').textContent =
-      `ড্রাইভার: ৳${bnFormat(b['ড্রাইভার'])} | বিদ্যুৎ: ৳${bnFormat(b['বিদ্যুৎ'])} | মেরামত: ৳${bnFormat(b['মেরামত'])}`;
 
     const netEl = document.getElementById('sumNet');
     netEl.textContent = `৳ ${bnFormat(data.netCash)}`;
@@ -170,14 +167,15 @@ async function loadFarmers() {
     farmersList = await apiFetch(`/farmers?season=${season}&search=${search}&onlyDue=${onlyDue}`);
 
     if (farmersList.length === 0) {
-      tbody.innerHTML = '<tr><td colspan="7" class="empty-cell">কোনো কৃষকের তথ্য পাওয়া যায়নি।</td></tr>';
+      tbody.innerHTML = '<tr><td colspan="8" class="empty-cell">কোনো কৃষকের তথ্য পাওয়া যায়নি।</td></tr>';
       return;
     }
 
     tbody.innerHTML = farmersList
       .map(
-        (f) => `
+        (f, idx) => `
       <tr>
+        <td>${bnFormat(idx + 1)}</td>
         <td>
           <strong>${escapeHtml(f.name)}</strong>
           ${f.phone ? `<br><small style="color:#64748b">${escapeHtml(f.phone)}</small>` : ''}
@@ -318,14 +316,15 @@ async function loadExpenses() {
     expensesList = await apiFetch(`/expenses?season=${season}&category=${category}`);
 
     if (expensesList.length === 0) {
-      tbody.innerHTML = '<tr><td colspan="5" class="empty-cell">কোনো খরচের তথ্য পাওয়া যায়নি।</td></tr>';
+      tbody.innerHTML = '<tr><td colspan="6" class="empty-cell">কোনো খরচের তথ্য পাওয়া যায়নি।</td></tr>';
       return;
     }
 
     tbody.innerHTML = expensesList
       .map(
-        (ex) => `
+        (ex, idx) => `
       <tr>
+        <td>${bnFormat(idx + 1)}</td>
         <td>${escapeHtml(ex.date || '')}</td>
         <td><strong>${escapeHtml(ex.category)}</strong></td>
         <td>${escapeHtml(ex.description || '-')}</td>
