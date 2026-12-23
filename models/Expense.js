@@ -4,7 +4,7 @@ const expenseSchema = new mongoose.Schema(
   {
     category: {
       type: String,
-      enum: ['ডিজেল', 'বিদ্যুৎ', 'মেরামত', 'অন্যান্য'],
+      enum: ['ড্রাইভার', 'বিদ্যুৎ', 'মেরামত', 'অন্যান্য'],
       required: [true, 'খরচের ধরন আবশ্যক'],
     },
     amount: {

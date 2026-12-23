@@ -79,7 +79,7 @@ app.get('/api/summary', requireAuth, async (req, res) => {
 
     const totalExpense = expenses.reduce((sum, e) => sum + (e.amount || 0), 0);
     const expenseByCategory = {
-      ডিজেল: 0,
+      ড্রাইভার: 0,
       বিদ্যুৎ: 0,
       মেরামত: 0,
       অন্যান্য: 0,

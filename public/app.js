@@ -132,7 +132,7 @@ async function loadSummary() {
     document.getElementById('sumExpense').textContent = `৳ ${bnFormat(data.totalExpense)}`;
     const b = data.expenseByCategory || {};
     document.getElementById('sumExpenseBreak').textContent =
-      `ডিজেল: ৳${bnFormat(b['ডিজেল'])} | বিদ্যুৎ: ৳${bnFormat(b['বিদ্যুৎ'])} | মেরামত: ৳${bnFormat(b['মেরামত'])}`;
+      `ড্রাইভার: ৳${bnFormat(b['ড্রাইভার'])} | বিদ্যুৎ: ৳${bnFormat(b['বিদ্যুৎ'])} | মেরামত: ৳${bnFormat(b['মেরামত'])}`;
 
     const netEl = document.getElementById('sumNet');
     netEl.textContent = `৳ ${bnFormat(data.netCash)}`;
