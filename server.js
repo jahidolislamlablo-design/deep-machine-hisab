@@ -1,0 +1,243 @@
+require('dotenv').config();
+const express = require('express');
+const mongoose = require('mongoose');
+const cors = require('cors');
+const helmet = require('helmet');
+const rateLimit = require('express-rate-limit');
+const jwt = require('jsonwebtoken');
+const path = require('path');
+
+const Farmer = require('./models/Farmer');
+const Expense = require('./models/Expense');
+
+const app = express();
+const PORT = process.env.PORT || 5000;
+const JWT_SECRET = process.env.JWT_SECRET || 'deep-machine-secret-key';
+const ADMIN_PASSWORD = process.env.ADMIN_PASSWORD || '1234';
+
+// Middleware
+app.use(helmet({ contentSecurityPolicy: false }));
+app.use(cors());
+app.use(express.json());
+app.use(express.static(path.join(__dirname, 'public')));
+
+const apiLimiter = rateLimit({
+  windowMs: 15 * 60 * 1000,
+  max: 300,
+  standardHeaders: true,
+  legacyHeaders: false,
+});
+app.use('/api/', apiLimiter);
+
+// Auth Middleware
+function requireAuth(req, res, next) {
+  const authHeader = req.headers.authorization;
+  if (!authHeader || !authHeader.startsWith('Bearer ')) {
+    return res.status(401).json({ error: 'অনুমতি নেই। অনুগ্রহ করে লগইন করুন।' });
+  }
+  const token = authHeader.split(' ')[1];
+  try {
+    const decoded = jwt.verify(token, JWT_SECRET);
+    req.user = decoded;
+    next();
+  } catch (err) {
+    return res.status(401).json({ error: 'সেশন মেয়াদোত্তীর্ণ হয়েছে। আবার লগইন করুন।' });
+  }
+}
+
+// Health Check (for Render)
+app.get('/api/health', (req, res) => {
+  res.json({
+    status: 'ok',
+    db: mongoose.connection.readyState === 1 ? 'connected' : 'disconnected',
+  });
+});
+
+// Login
+app.post('/api/auth/login', (req, res) => {
+  const { password } = req.body;
+  if (!password || password !== ADMIN_PASSWORD) {
+    return res.status(401).json({ error: 'ভুল পাসওয়ার্ড! আবার চেষ্টা করুন।' });
+  }
+  const token = jwt.sign({ role: 'admin' }, JWT_SECRET, { expiresIn: '30d' });
+  res.json({ token });
+});
+
+// Dashboard Summary
+app.get('/api/summary', requireAuth, async (req, res) => {
+  try {
+    const { season } = req.query;
+    const filter = season && season !== 'সব' ? { season } : {};
+
+    const farmers = await Farmer.find(filter);
+    const expenses = await Expense.find(filter);
+
+    const totalKatha = farmers.reduce((sum, f) => sum + (f.katha || 0), 0);
+    const totalBill = farmers.reduce((sum, f) => sum + (f.totalBill || 0), 0);
+    const totalPaid = farmers.reduce((sum, f) => sum + (f.paidAmount || 0), 0);
+    const totalDue = farmers.reduce((sum, f) => sum + (f.dueAmount || 0), 0);
+
+    const totalExpense = expenses.reduce((sum, e) => sum + (e.amount || 0), 0);
+    const expenseByCategory = {
+      ডিজেল: 0,
+      বিদ্যুৎ: 0,
+      মেরামত: 0,
+      অন্যান্য: 0,
+    };
+    expenses.forEach((e) => {
+      if (expenseByCategory[e.category] !== undefined) {
+        expenseByCategory[e.category] += e.amount || 0;
+      }
+    });
+
+    res.json({
+      farmerCount: farmers.length,
+      totalKatha,
+      totalBill,
+      totalPaid,
+      totalDue,
+      totalExpense,
+      netCash: totalPaid - totalExpense,
+      expenseByCategory,
+    });
+  } catch (err) {
+    res.status(500).json({ error: 'হিসাব লোড করতে সমস্যা হয়েছে।' });
+  }
+});
+
+// Farmers CRUD
+app.get('/api/farmers', requireAuth, async (req, res) => {
+  try {
+    const { season, search, onlyDue } = req.query;
+    const filter = {};
+    if (season && season !== 'সব') filter.season = season;
+    if (onlyDue === 'true') filter.dueAmount = { $gt: 0 };
+    if (search) {
+      filter.$or = [
+        { name: { $regex: search, $options: 'i' } },
+        { phone: { $regex: search, $options: 'i' } },
+      ];
+    }
+    const farmers = await Farmer.find(filter).sort({ createdAt: -1 });
+    res.json(farmers);
+  } catch (err) {
+    res.status(500).json({ error: 'কৃষকদের তালিকা লোড করতে সমস্যা হয়েছে।' });
+  }
+});
+
+app.post('/api/farmers', requireAuth, async (req, res) => {
+  try {
+    const farmer = new Farmer(req.body);
+    await farmer.save();
+    res.status(201).json(farmer);
+  } catch (err) {
+    res.status(400).json({ error: err.message || 'কৃষকের তথ্য সংরক্ষণ করা যায়নি।' });
+  }
+});
+
+app.put('/api/farmers/:id', requireAuth, async (req, res) => {
+  try {
+    const farmer = await Farmer.findById(req.params.id);
+    if (!farmer) return res.status(404).json({ error: 'কৃষক পাওয়া যায়নি।' });
+
+    Object.assign(farmer, req.body);
+    await farmer.save();
+    res.json(farmer);
+  } catch (err) {
+    res.status(400).json({ error: err.message || 'আপডেট করা যায়নি।' });
+  }
+});
+
+app.post('/api/farmers/:id/pay', requireAuth, async (req, res) => {
+  try {
+    const amount = Number(req.body.amount);
+    if (!amount || amount <= 0) {
+      return res.status(400).json({ error: 'সঠিক টাকার পরিমাণ দিন।' });
+    }
+    const farmer = await Farmer.findById(req.params.id);
+    if (!farmer) return res.status(404).json({ error: 'কৃষক পাওয়া যায়নি।' });
+
+    farmer.paidAmount = (farmer.paidAmount || 0) + amount;
+    await farmer.save();
+    res.json(farmer);
+  } catch (err) {
+    res.status(400).json({ error: 'টাকা জমা করা যায়নি।' });
+  }
+});
+
+app.delete('/api/farmers/:id', requireAuth, async (req, res) => {
+  try {
+    const deleted = await Farmer.findByIdAndDelete(req.params.id);
+    if (!deleted) return res.status(404).json({ error: 'কৃষক পাওয়া যায়নি।' });
+    res.json({ message: 'সফলভাবে মুছে ফেলা হয়েছে।' });
+  } catch (err) {
+    res.status(500).json({ error: 'মুছে ফেলতে সমস্যা হয়েছে।' });
+  }
+});
+
+// Expenses CRUD
+app.get('/api/expenses', requireAuth, async (req, res) => {
+  try {
+    const { season, category } = req.query;
+    const filter = {};
+    if (season && season !== 'সব') filter.season = season;
+    if (category && category !== 'সব') filter.category = category;
+    const expenses = await Expense.find(filter).sort({ date: -1, createdAt: -1 });
+    res.json(expenses);
+  } catch (err) {
+    res.status(500).json({ error: 'খরচের তালিকা লোড করতে সমস্যা হয়েছে।' });
+  }
+});
+
+app.post('/api/expenses', requireAuth, async (req, res) => {
+  try {
+    const expense = new Expense(req.body);
+    await expense.save();
+    res.status(201).json(expense);
+  } catch (err) {
+    res.status(400).json({ error: err.message || 'খরচ সংরক্ষণ করা যায়নি।' });
+  }
+});
+
+app.put('/api/expenses/:id', requireAuth, async (req, res) => {
+  try {
+    const expense = await Expense.findByIdAndUpdate(req.params.id, req.body, {
+      new: true,
+      runValidators: true,
+    });
+    if (!expense) return res.status(404).json({ error: 'খরচের তথ্য পাওয়া যায়নি।' });
+    res.json(expense);
+  } catch (err) {
+    res.status(400).json({ error: err.message || 'খরচ আপডেট করা যায়নি।' });
+  }
+});
+
+app.delete('/api/expenses/:id', requireAuth, async (req, res) => {
+  try {
+    const deleted = await Expense.findByIdAndDelete(req.params.id);
+    if (!deleted) return res.status(404).json({ error: 'খরচের তথ্য পাওয়া যায়নি।' });
+    res.json({ message: 'খরচ মুছে ফেলা হয়েছে।' });
+  } catch (err) {
+    res.status(500).json({ error: 'খরচ মুছে ফেলতে সমস্যা হয়েছে।' });
+  }
+});
+
+// Fallback to index.html
+app.get('*', (req, res) => {
+  res.sendFile(path.join(__dirname, 'public', 'index.html'));
+});
+
+// Connect to MongoDB and start server
+const MONGO_URI = process.env.MONGO_URI;
+if (!MONGO_URI) {
+  console.warn('⚠️ MONGO_URI সেট করা নেই! .env ফাইলে MONGO_URI দিন।');
+} else {
+  mongoose
+    .connect(MONGO_URI)
+    .then(() => console.log('✅ MongoDB কানেক্ট হয়েছে'))
+    .catch((err) => console.error('❌ MongoDB কানেকশন এরর:', err.message));
+}
+
+app.listen(PORT, () => {
+  console.log(`🚀 সার্ভার চলছে: http://localhost:${PORT}`);
+});

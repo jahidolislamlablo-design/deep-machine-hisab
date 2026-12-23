@@ -1,0 +1,19 @@
+{
+  "name": "deep-machine-hisab",
+  "version": "1.0.0",
+  "description": "ডিপ মেশিনের সেচ ও হিসাব রাখার বাংলা ওয়েব অ্যাপ",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js",
+    "dev": "node --watch server.js"
+  },
+  "dependencies": {
+    "cors": "^2.8.6",
+    "dotenv": "^16.4.7",
+    "express": "^4.21.2",
+    "express-rate-limit": "^7.5.0",
+    "helmet": "^8.0.0",
+    "jsonwebtoken": "^9.0.2",
+    "mongoose": "^8.9.5"
+  }
+}

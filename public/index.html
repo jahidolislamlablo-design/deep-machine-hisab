@@ -1,0 +1,276 @@
+<!DOCTYPE html>
+<html lang="bn">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>ডিপ মেশিন সেচ ও হিসাব</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Hind+Siliguri:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+  <!-- Login Screen -->
+  <div id="loginScreen" class="login-screen">
+    <div class="login-card">
+      <div class="login-icon">💧</div>
+      <h1>ডিপ মেশিন সেচ ও হিসাব</h1>
+      <p>হিসাব দেখতে ও এন্ট্রি করতে পাসওয়ার্ড দিয়ে প্রবেশ করুন</p>
+      <form id="loginForm">
+        <input type="password" id="loginPassword" placeholder="পাসওয়ার্ড লিখুন" required />
+        <button type="submit" class="btn btn-primary btn-full">প্রবেশ করুন</button>
+      </form>
+      <p id="loginError" class="error-text"></p>
+    </div>
+  </div>
+
+  <!-- Main App -->
+  <div id="appContainer" class="app-container hidden">
+    <header class="top-header">
+      <div class="header-left">
+        <span class="logo">💧</span>
+        <div>
+          <h1>ডিপ মেশিন সেচ ও হিসাব</h1>
+          <small>কৃষক, বিল, বকেয়া ও মেশিন খরচের পূর্ণাঙ্গ হিসাব</small>
+        </div>
+      </div>
+      <div class="header-actions">
+        <select id="seasonFilter" class="select-input">
+          <option value="সব">সব মৌসুম</option>
+          <option value="বোরো ২০২৬" selected>বোরো ২০২৬</option>
+          <option value="আমন ২০২৬">আমন ২০২৬</option>
+          <option value="বোরো ২০২৫">বোরো ২০২৫</option>
+        </select>
+        <button id="printBtn" class="btn btn-outline" title="প্রিন্ট করুন">🖨️ প্রিন্ট</button>
+        <button id="logoutBtn" class="btn btn-danger-outline">লগআউট</button>
+      </div>
+    </header>
+
+    <!-- Summary Cards -->
+    <section class="summary-grid">
+      <div class="summary-card">
+        <span class="card-label">মোট জমি</span>
+        <strong id="sumKatha" class="card-value">০ কাঠা</strong>
+        <small id="sumFarmers" class="card-sub">০ জন কৃষক</small>
+      </div>
+      <div class="summary-card">
+        <span class="card-label">মোট বিল</span>
+        <strong id="sumBill" class="card-value text-blue">৳ ০</strong>
+      </div>
+      <div class="summary-card">
+        <span class="card-label">মোট আদায়</span>
+        <strong id="sumPaid" class="card-value text-green">৳ ০</strong>
+      </div>
+      <div class="summary-card">
+        <span class="card-label">মোট বকেয়া</span>
+        <strong id="sumDue" class="card-value text-red">৳ ০</strong>
+      </div>
+      <div class="summary-card">
+        <span class="card-label">মেশিনের মোট খরচ</span>
+        <strong id="sumExpense" class="card-value text-orange">৳ ০</strong>
+        <small id="sumExpenseBreak" class="card-sub">ডিজেল: ৳০ | বিদ্যুৎ: ৳০ | মেরামত: ৳০</small>
+      </div>
+      <div class="summary-card">
+        <span class="card-label">নিট ক্যাশ (আদায় - খরচ)</span>
+        <strong id="sumNet" class="card-value">৳ ০</strong>
+      </div>
+    </section>
+
+    <!-- Tabs -->
+    <nav class="tabs">
+      <button class="tab-btn active" data-tab="farmersTab">👨‍🌾 কৃষকদের হিসাব</button>
+      <button class="tab-btn" data-tab="expensesTab">⛽ মেশিনের খরচ</button>
+    </nav>
+
+    <!-- Farmers Tab -->
+    <section id="farmersTab" class="tab-content active">
+      <div class="toolbar">
+        <div class="search-group">
+          <input type="text" id="farmerSearch" class="text-input" placeholder="কৃষকের নাম বা মোবাইল দিয়ে খুঁজুন..." />
+          <label class="checkbox-label">
+            <input type="checkbox" id="onlyDueFilter" /> শুধু বকেয়া আছে
+          </label>
+        </div>
+        <button id="addFarmerBtn" class="btn btn-primary">+ নতুন কৃষক যোগ করুন</button>
+      </div>
+
+      <div class="table-wrapper">
+        <table>
+          <thead>
+            <tr>
+              <th>নাম ও মোবাইল</th>
+              <th>জমি (কাঠা)</th>
+              <th>রেট/কাঠা</th>
+              <th>মোট বিল</th>
+              <th>জমা</th>
+              <th>বকেয়া</th>
+              <th class="no-print">অ্যাকশন</th>
+            </tr>
+          </thead>
+          <tbody id="farmersTableBody">
+            <tr><td colspan="7" class="empty-cell">লোড হচ্ছে...</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <!-- Expenses Tab -->
+    <section id="expensesTab" class="tab-content">
+      <div class="toolbar">
+        <div class="search-group">
+          <select id="expenseCategoryFilter" class="select-input">
+            <option value="সব">সব ধরনের খরচ</option>
+            <option value="ডিজেল">ডিজেল</option>
+            <option value="বিদ্যুৎ">বিদ্যুৎ</option>
+            <option value="মেরামত">মেরামত</option>
+            <option value="অন্যান্য">অন্যান্য</option>
+          </select>
+        </div>
+        <button id="addExpenseBtn" class="btn btn-primary">+ নতুন খরচ যোগ করুন</button>
+      </div>
+
+      <div class="table-wrapper">
+        <table>
+          <thead>
+            <tr>
+              <th>তারিখ</th>
+              <th>খরচের ধরন</th>
+              <th>বিবরণ</th>
+              <th>পরিমাণ</th>
+              <th class="no-print">অ্যাকশন</th>
+            </tr>
+          </thead>
+          <tbody id="expensesTableBody">
+            <tr><td colspan="5" class="empty-cell">লোড হচ্ছে...</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+  </div>
+
+  <!-- Farmer Modal -->
+  <div id="farmerModal" class="modal hidden">
+    <div class="modal-content">
+      <div class="modal-header">
+        <h2 id="farmerModalTitle">নতুন কৃষক যোগ করুন</h2>
+        <button class="close-btn" data-close="farmerModal">&times;</button>
+      </div>
+      <form id="farmerForm">
+        <input type="hidden" id="farmerId" />
+        <div class="form-grid">
+          <div class="form-group">
+            <label>কৃষকের নাম *</label>
+            <input type="text" id="fName" required placeholder="যেমন: মোঃ করিম মিয়া" />
+          </div>
+          <div class="form-group">
+            <label>মোবাইল নম্বর</label>
+            <input type="text" id="fPhone" placeholder="017..." />
+          </div>
+          <div class="form-group">
+            <label>জমির পরিমাণ (কাঠা) *</label>
+            <input type="number" id="fKatha" step="0.01" min="0" required placeholder="যেমন: ২০" />
+          </div>
+          <div class="form-group">
+            <label>প্রতি কাঠার রেট (৳) *</label>
+            <input type="number" id="fRate" step="1" min="0" required value="150" />
+          </div>
+          <div class="form-group">
+            <label>জমার পরিমাণ (৳)</label>
+            <input type="number" id="fPaid" step="1" min="0" value="0" />
+          </div>
+          <div class="form-group">
+            <label>মৌসুম</label>
+            <select id="fSeason">
+              <option value="বোরো ২০২৬">বোরো ২০২৬</option>
+              <option value="আমন ২০২৬">আমন ২০২৬</option>
+              <option value="বোরো ২০২৫">বোরো ২০২৫</option>
+            </select>
+          </div>
+        </div>
+        <div class="live-calc">
+          <span>মোট বিল: <strong id="calcTotalBill">৳ ০</strong></span>
+          <span>বকেয়া: <strong id="calcDue" class="text-red">৳ ০</strong></span>
+        </div>
+        <div class="form-group">
+          <label>মন্তব্য (ঐচ্ছিক)</label>
+          <input type="text" id="fNote" placeholder="বিশেষ কোনো তথ্য থাকলে লিখুন" />
+        </div>
+        <div class="modal-footer">
+          <button type="button" class="btn btn-outline" data-close="farmerModal">বাতিল</button>
+          <button type="submit" class="btn btn-primary">সংরক্ষণ করুন</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Payment Modal -->
+  <div id="payModal" class="modal hidden">
+    <div class="modal-content modal-sm">
+      <div class="modal-header">
+        <h2>টাকা জমা নিন</h2>
+        <button class="close-btn" data-close="payModal">&times;</button>
+      </div>
+      <form id="payForm">
+        <input type="hidden" id="payFarmerId" />
+        <p id="payFarmerInfo" class="info-box"></p>
+        <div class="form-group">
+          <label>জমার পরিমাণ (৳) *</label>
+          <input type="number" id="payAmount" min="1" required placeholder="টাকার পরিমাণ লিখুন" />
+        </div>
+        <div class="modal-footer">
+          <button type="button" class="btn btn-outline" data-close="payModal">বাতিল</button>
+          <button type="submit" class="btn btn-primary">জমা করুন</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Expense Modal -->
+  <div id="expenseModal" class="modal hidden">
+    <div class="modal-content modal-sm">
+      <div class="modal-header">
+        <h2 id="expenseModalTitle">নতুন খরচ যোগ করুন</h2>
+        <button class="close-btn" data-close="expenseModal">&times;</button>
+      </div>
+      <form id="expenseForm">
+        <input type="hidden" id="expenseId" />
+        <div class="form-group">
+          <label>খরচের ধরন *</label>
+          <select id="eCategory" required>
+            <option value="ডিজেল">ডিজেল</option>
+            <option value="বিদ্যুৎ">বিদ্যুৎ</option>
+            <option value="মেরামত">মেরামত</option>
+            <option value="অন্যান্য">অন্যান্য</option>
+          </select>
+        </div>
+        <div class="form-group">
+          <label>টাকার পরিমাণ (৳) *</label>
+          <input type="number" id="eAmount" min="1" required placeholder="যেমন: ২৫০০" />
+        </div>
+        <div class="form-group">
+          <label>তারিখ *</label>
+          <input type="date" id="eDate" required />
+        </div>
+        <div class="form-group">
+          <label>মৌসুম</label>
+          <select id="eSeason">
+            <option value="বোরো ২০২৬">বোরো ২০২৬</option>
+            <option value="আমন ২০২৬">আমন ২০২৬</option>
+            <option value="বোরো ২০২৫">বোরো ২০২৫</option>
+          </select>
+        </div>
+        <div class="form-group">
+          <label>বিবরণ</label>
+          <input type="text" id="eDescription" placeholder="যেমন: ২০ লিটার ডিজেল / মবিল" />
+        </div>
+        <div class="modal-footer">
+          <button type="button" class="btn btn-outline" data-close="expenseModal">বাতিল</button>
+          <button type="submit" class="btn btn-primary">সংরক্ষণ করুন</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <script src="app.js"></script>
+</body>
+</html>
