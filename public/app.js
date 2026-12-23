@@ -59,6 +59,20 @@ function setupEventListeners() {
       : 'নতুন অ্যাকাউন্ট খুলুন';
   });
   document.getElementById('logoutBtn').addEventListener('click', logout);
+  document.getElementById('setViewerPassBtn').addEventListener('click', async () => {
+    document.getElementById('headerDropdown').classList.add('hidden');
+    const vp = prompt('অন্যদের শুধু দেখার জন্য ভিউয়ার পাসওয়ার্ড লিখুন (বন্ধ করতে খালি রেখে OK দিন):');
+    if (vp === null) return;
+    try {
+      const data = await apiFetch('/auth/viewer-password', {
+        method: 'POST',
+        body: JSON.stringify({ viewerPassword: vp }),
+      });
+      alert(data.message);
+    } catch (err) {
+      alert(err.message);
+    }
+  });
   document.getElementById('printBtn').addEventListener('click', () => {
     document.getElementById('headerDropdown').classList.add('hidden');
     window.print();
@@ -226,6 +240,7 @@ function showApp() {
   }
   document.getElementById('addFarmerBtn').classList.toggle('hidden', !isAdmin());
   document.getElementById('addExpenseBtn').classList.toggle('hidden', !isAdmin());
+  document.getElementById('setViewerPassBtn').classList.toggle('hidden', !isAdmin());
   loadAllData();
 }
 

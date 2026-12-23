@@ -163,6 +163,20 @@ app.post('/api/auth/login', async (req, res) => {
   }
 });
 
+// Set Viewer Password (for registered users)
+app.post('/api/auth/viewer-password', requireAuth, requireAdmin, async (req, res) => {
+  try {
+    if (!req.user.userId || req.user.userId === 'legacy-admin') {
+      return res.status(400).json({ error: 'অ্যাডমিন অ্যাকাউন্টের ভিউয়ার পাসওয়ার্ড Render Environment থেকে সেট করা হয়।' });
+    }
+    const viewerPassword = (req.body.viewerPassword || '').trim();
+    await User.findByIdAndUpdate(req.user.userId, { viewerPassword });
+    res.json({ message: viewerPassword ? 'ভিউয়ার পাসওয়ার্ড সেট করা হয়েছে।' : 'ভিউয়ার পাসওয়ার্ড বন্ধ করা হয়েছে।' });
+  } catch (err) {
+    res.status(500).json({ error: 'ভিউয়ার পাসওয়ার্ড সেভ করা যায়নি।' });
+  }
+});
+
 // Dashboard Summary
 app.get('/api/summary', requireAuth, async (req, res) => {
   try {
