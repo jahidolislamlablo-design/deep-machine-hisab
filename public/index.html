@@ -34,15 +34,21 @@
           <small>কৃষক, বিল, বকেয়া ও মেশিন খরচের পূর্ণাঙ্গ হিসাব</small>
         </div>
       </div>
-      <div class="header-actions">
-        <select id="seasonFilter" class="select-input">
-          <option value="সব">সব মৌসুম</option>
-          <option value="বোরো ২০২৬" selected>বোরো ২০২৬</option>
-          <option value="আমন ২০২৬">আমন ২০২৬</option>
-          <option value="বোরো ২০২৫">বোরো ২০২৫</option>
-        </select>
-        <button id="printBtn" class="btn btn-outline" title="প্রিন্ট করুন">🖨️ প্রিন্ট</button>
-        <button id="logoutBtn" class="btn btn-danger-outline">লগআউট</button>
+      <div class="header-actions menu-wrapper">
+        <button id="menuToggleBtn" class="menu-dot-btn" title="মেনু">⋮</button>
+        <div id="headerDropdown" class="header-dropdown hidden">
+          <div class="dropdown-item">
+            <label for="seasonFilter">মৌসুম:</label>
+            <select id="seasonFilter" class="select-input">
+              <option value="সব">সব মৌসুম</option>
+              <option value="বোরো ২০২৬" selected>বোরো ২০২৬</option>
+              <option value="আমন ২০২৬">আমন ২০২৬</option>
+              <option value="বোরো ২০২৫">বোরো ২০২৫</option>
+            </select>
+          </div>
+          <button id="printBtn" class="dropdown-btn">🖨️ প্রিন্ট করুন</button>
+          <button id="logoutBtn" class="dropdown-btn text-red">🚪 লগআউট</button>
+        </div>
       </div>
     </header>
 

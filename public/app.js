@@ -23,8 +23,27 @@ document.addEventListener('DOMContentLoaded', () => {
 function setupEventListeners() {
   loginForm.addEventListener('submit', handleLogin);
   document.getElementById('logoutBtn').addEventListener('click', logout);
-  document.getElementById('printBtn').addEventListener('click', () => window.print());
-  seasonFilter.addEventListener('change', loadAllData);
+  document.getElementById('printBtn').addEventListener('click', () => {
+    document.getElementById('headerDropdown').classList.add('hidden');
+    window.print();
+  });
+  seasonFilter.addEventListener('change', () => {
+    document.getElementById('headerDropdown').classList.add('hidden');
+    loadAllData();
+  });
+
+  // 3-dot dropdown menu
+  const menuBtn = document.getElementById('menuToggleBtn');
+  const dropdown = document.getElementById('headerDropdown');
+  menuBtn.addEventListener('click', (e) => {
+    e.stopPropagation();
+    dropdown.classList.toggle('hidden');
+  });
+  document.addEventListener('click', (e) => {
+    if (!dropdown.contains(e.target) && e.target !== menuBtn) {
+      dropdown.classList.add('hidden');
+    }
+  });
 
   // Tabs
   document.querySelectorAll('.tab-btn').forEach((btn) => {
