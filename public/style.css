@@ -429,6 +429,19 @@ th {
   margin-top: 0.5rem;
 }
 
+@media (max-width: 640px) {
+  .summary-grid {
+    grid-template-columns: repeat(2, 1fr);
+    gap: 0.5rem;
+  }
+  .summary-card {
+    padding: 0.75rem;
+  }
+  .card-value {
+    font-size: 1.15rem;
+  }
+}
+
 @media print {
   .no-print, .toolbar, .tabs, .header-actions {
     display: none !important;
