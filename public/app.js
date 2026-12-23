@@ -1,7 +1,10 @@
 const API_BASE = '/api';
 let authToken = localStorage.getItem('dm_token') || '';
+let userRole = localStorage.getItem('dm_role') || 'admin';
 let farmersList = [];
 let expensesList = [];
+
+const isAdmin = () => userRole === 'admin';
 
 const bnFormat = (num) => Number(num || 0).toLocaleString('bn-BD');
 
@@ -153,7 +156,9 @@ async function handleLogin(e) {
       return;
     }
     authToken = data.token;
+    userRole = data.role || 'admin';
     localStorage.setItem('dm_token', authToken);
+    localStorage.setItem('dm_role', userRole);
     showApp();
   } catch (err) {
     loginError.textContent = 'সার্ভারের সাথে সংযোগ করা যাচ্ছে না।';
@@ -163,12 +168,16 @@ async function handleLogin(e) {
 function showApp() {
   loginScreen.classList.add('hidden');
   appContainer.classList.remove('hidden');
+  document.getElementById('addFarmerBtn').classList.toggle('hidden', !isAdmin());
+  document.getElementById('addExpenseBtn').classList.toggle('hidden', !isAdmin());
   loadAllData();
 }
 
 function logout() {
   authToken = '';
+  userRole = 'admin';
   localStorage.removeItem('dm_token');
+  localStorage.removeItem('dm_role');
   appContainer.classList.add('hidden');
   loginScreen.classList.remove('hidden');
   document.getElementById('loginPassword').value = '';
@@ -233,12 +242,16 @@ async function loadFarmers() {
         <td class="no-print">
           <div class="action-btns">
             ${
-              f.dueAmount > 0
-                ? `<button class="btn btn-primary btn-sm" onclick="openPayModal('${f._id}')">টাকা জমা</button>`
-                : ''
+              isAdmin()
+                ? `${
+                    f.dueAmount > 0
+                      ? `<button class="btn btn-primary btn-sm" onclick="openPayModal('${f._id}')">টাকা জমা</button>`
+                      : ''
+                  }
+                  <button class="btn btn-outline btn-sm" onclick="openFarmerModal('${f._id}')">এডিট</button>
+                  <button class="btn btn-danger-outline btn-sm" onclick="deleteFarmer('${f._id}')">মুছুন</button>`
+                : '<small style="color:#94a3b8">শুধু দেখা</small>'
             }
-            <button class="btn btn-outline btn-sm" onclick="openFarmerModal('${f._id}')">এডিট</button>
-            <button class="btn btn-danger-outline btn-sm" onclick="deleteFarmer('${f._id}')">মুছুন</button>
           </div>
         </td>
       </tr>
@@ -373,8 +386,12 @@ async function loadExpenses() {
         <td class="text-orange"><strong>৳ ${bnFormat(ex.amount)}</strong></td>
         <td class="no-print">
           <div class="action-btns">
-            <button class="btn btn-outline btn-sm" onclick="openExpenseModal('${ex._id}')">এডিট</button>
-            <button class="btn btn-danger-outline btn-sm" onclick="deleteExpense('${ex._id}')">মুছুন</button>
+            ${
+              isAdmin()
+                ? `<button class="btn btn-outline btn-sm" onclick="openExpenseModal('${ex._id}')">এডিট</button>
+                  <button class="btn btn-danger-outline btn-sm" onclick="deleteExpense('${ex._id}')">মুছুন</button>`
+                : '<small style="color:#94a3b8">শুধু দেখা</small>'
+            }
           </div>
         </td>
       </tr>

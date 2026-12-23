@@ -14,6 +14,7 @@ const app = express();
 const PORT = process.env.PORT || 5000;
 const JWT_SECRET = process.env.JWT_SECRET || 'deep-machine-secret-key';
 const ADMIN_PASSWORD = process.env.ADMIN_PASSWORD || '1234';
+const VIEWER_PASSWORD = process.env.VIEWER_PASSWORD || '';
 
 // Middleware
 app.use(helmet({ contentSecurityPolicy: false }));
@@ -45,6 +46,13 @@ function requireAuth(req, res, next) {
   }
 }
 
+function requireAdmin(req, res, next) {
+  if (!req.user || req.user.role !== 'admin') {
+    return res.status(403).json({ error: 'শুধুমাত্র অ্যাডমিন পরিবর্তন করতে পারবেন।' });
+  }
+  next();
+}
+
 // Health Check (for Render)
 app.get('/api/health', (req, res) => {
   res.json({
@@ -56,11 +64,19 @@ app.get('/api/health', (req, res) => {
 // Login
 app.post('/api/auth/login', (req, res) => {
   const { password } = req.body;
-  if (!password || password !== ADMIN_PASSWORD) {
+  if (!password) {
+    return res.status(401).json({ error: 'পাসওয়ার্ড লিখুন।' });
+  }
+  let role = null;
+  if (password === ADMIN_PASSWORD) {
+    role = 'admin';
+  } else if (VIEWER_PASSWORD && password === VIEWER_PASSWORD) {
+    role = 'viewer';
+  } else {
     return res.status(401).json({ error: 'ভুল পাসওয়ার্ড! আবার চেষ্টা করুন।' });
   }
-  const token = jwt.sign({ role: 'admin' }, JWT_SECRET, { expiresIn: '30d' });
-  res.json({ token });
+  const token = jwt.sign({ role }, JWT_SECRET, { expiresIn: '30d' });
+  res.json({ token, role });
 });
 
 // Dashboard Summary
@@ -125,7 +141,7 @@ app.get('/api/farmers', requireAuth, async (req, res) => {
   }
 });
 
-app.post('/api/farmers', requireAuth, async (req, res) => {
+app.post('/api/farmers', requireAuth, requireAdmin, async (req, res) => {
   try {
     const farmer = new Farmer(req.body);
     await farmer.save();
@@ -135,7 +151,7 @@ app.post('/api/farmers', requireAuth, async (req, res) => {
   }
 });
 
-app.put('/api/farmers/:id', requireAuth, async (req, res) => {
+app.put('/api/farmers/:id', requireAuth, requireAdmin, async (req, res) => {
   try {
     const farmer = await Farmer.findById(req.params.id);
     if (!farmer) return res.status(404).json({ error: 'কৃষক পাওয়া যায়নি।' });
@@ -148,7 +164,7 @@ app.put('/api/farmers/:id', requireAuth, async (req, res) => {
   }
 });
 
-app.post('/api/farmers/:id/pay', requireAuth, async (req, res) => {
+app.post('/api/farmers/:id/pay', requireAuth, requireAdmin, async (req, res) => {
   try {
     const amount = Number(req.body.amount);
     if (!amount || amount <= 0) {
@@ -165,7 +181,7 @@ app.post('/api/farmers/:id/pay', requireAuth, async (req, res) => {
   }
 });
 
-app.delete('/api/farmers/:id', requireAuth, async (req, res) => {
+app.delete('/api/farmers/:id', requireAuth, requireAdmin, async (req, res) => {
   try {
     const deleted = await Farmer.findByIdAndDelete(req.params.id);
     if (!deleted) return res.status(404).json({ error: 'কৃষক পাওয়া যায়নি।' });
@@ -189,7 +205,7 @@ app.get('/api/expenses', requireAuth, async (req, res) => {
   }
 });
 
-app.post('/api/expenses', requireAuth, async (req, res) => {
+app.post('/api/expenses', requireAuth, requireAdmin, async (req, res) => {
   try {
     const expense = new Expense(req.body);
     await expense.save();
@@ -199,7 +215,7 @@ app.post('/api/expenses', requireAuth, async (req, res) => {
   }
 });
 
-app.put('/api/expenses/:id', requireAuth, async (req, res) => {
+app.put('/api/expenses/:id', requireAuth, requireAdmin, async (req, res) => {
   try {
     const expense = await Expense.findByIdAndUpdate(req.params.id, req.body, {
       new: true,
@@ -212,7 +228,7 @@ app.put('/api/expenses/:id', requireAuth, async (req, res) => {
   }
 });
 
-app.delete('/api/expenses/:id', requireAuth, async (req, res) => {
+app.delete('/api/expenses/:id', requireAuth, requireAdmin, async (req, res) => {
   try {
     const deleted = await Expense.findByIdAndDelete(req.params.id);
     if (!deleted) return res.status(404).json({ error: 'খরচের তথ্য পাওয়া যায়নি।' });
