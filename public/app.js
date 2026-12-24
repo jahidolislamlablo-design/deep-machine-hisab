@@ -1,10 +1,12 @@
 const API_BASE = '/api';
 let authToken = localStorage.getItem('dm_token') || '';
 let userRole = localStorage.getItem('dm_role') || 'admin';
+let isSuperAdminUser = localStorage.getItem('dm_super_admin') === 'true';
 let farmersList = [];
 let expensesList = [];
 
 const isAdmin = () => userRole === 'admin';
+const isSuperAdmin = () => isSuperAdminUser;
 
 const bnFormat = (num) => Number(num || 0).toLocaleString('bn-BD');
 
@@ -222,8 +224,10 @@ async function handleRegister(e) {
 function saveAuthAndShow(data) {
   authToken = data.token;
   userRole = data.role || 'admin';
+  isSuperAdminUser = Boolean(data.isSuperAdmin);
   localStorage.setItem('dm_token', authToken);
   localStorage.setItem('dm_role', userRole);
+  localStorage.setItem('dm_super_admin', String(isSuperAdminUser));
   if (data.user && data.user.machineName) {
     localStorage.setItem('dm_machine', data.user.machineName);
   }
@@ -241,15 +245,17 @@ function showApp() {
   document.getElementById('addFarmerBtn').classList.toggle('hidden', !isAdmin());
   document.getElementById('addExpenseBtn').classList.toggle('hidden', !isAdmin());
   document.getElementById('setViewerPassBtn').classList.toggle('hidden', !isAdmin());
-  document.getElementById('manageUsersBtn').classList.toggle('hidden', !isAdmin());
+  document.getElementById('manageUsersBtn').classList.toggle('hidden', !isSuperAdmin());
   loadAllData();
 }
 
 function logout() {
   authToken = '';
   userRole = 'admin';
+  isSuperAdminUser = false;
   localStorage.removeItem('dm_token');
   localStorage.removeItem('dm_role');
+  localStorage.removeItem('dm_super_admin');
   appContainer.classList.add('hidden');
   loginScreen.classList.remove('hidden');
   document.getElementById('loginPassword').value = '';

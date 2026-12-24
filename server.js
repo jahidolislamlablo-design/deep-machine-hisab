@@ -132,6 +132,7 @@ app.post('/api/auth/login', async (req, res) => {
         return res.json({
           token,
           role,
+          isSuperAdmin: role === 'admin',
           user: { name: 'অ্যাডমিন', machineName: 'ডিপ মেশিন সেচ ও হিসাব', phone: 'admin' },
         });
       }
@@ -195,8 +196,15 @@ app.delete('/api/auth/account', requireAuth, requireAdmin, async (req, res) => {
   }
 });
 
+function requireSuperAdmin(req, res, next) {
+  if (!req.user || req.user.userId !== 'legacy-admin' || req.user.role !== 'admin') {
+    return res.status(403).json({ error: 'শুধুমাত্র মূল অ্যাডমিনের জন্য অনুমতি রয়েছে।' });
+  }
+  next();
+}
+
 // Admin: List all users
-app.get('/api/admin/users', requireAuth, requireAdmin, async (req, res) => {
+app.get('/api/admin/users', requireAuth, requireSuperAdmin, async (req, res) => {
   try {
     const users = await User.find({}, '-passwordHash').sort({ createdAt: -1 });
     res.json(users);
@@ -206,7 +214,7 @@ app.get('/api/admin/users', requireAuth, requireAdmin, async (req, res) => {
 });
 
 // Admin: Update a user
-app.put('/api/admin/users/:id', requireAuth, requireAdmin, async (req, res) => {
+app.put('/api/admin/users/:id', requireAuth, requireSuperAdmin, async (req, res) => {
   try {
     const { name, machineName, phone, viewerPassword, password } = req.body;
     const update = {};
@@ -233,7 +241,7 @@ app.put('/api/admin/users/:id', requireAuth, requireAdmin, async (req, res) => {
 });
 
 // Admin: Delete a user and their data
-app.delete('/api/admin/users/:id', requireAuth, requireAdmin, async (req, res) => {
+app.delete('/api/admin/users/:id', requireAuth, requireSuperAdmin, async (req, res) => {
   try {
     const userId = req.params.id;
     const deleted = await User.findByIdAndDelete(userId);
