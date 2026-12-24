@@ -177,6 +177,77 @@ app.post('/api/auth/viewer-password', requireAuth, requireAdmin, async (req, res
   }
 });
 
+// Delete Own Account & Related Data
+app.delete('/api/auth/account', requireAuth, requireAdmin, async (req, res) => {
+  try {
+    if (!req.user.userId || req.user.userId === 'legacy-admin') {
+      return res.status(400).json({ error: 'লিগ্যাসি অ্যাডমিন অ্যাকাউন্ট ডিলিট করা যাবে না।' });
+    }
+    const userId = req.user.userId;
+    await Promise.all([
+      Farmer.deleteMany({ userId }),
+      Expense.deleteMany({ userId }),
+      User.findByIdAndDelete(userId),
+    ]);
+    res.json({ message: 'অ্যাকাউন্ট ও সংশ্লিষ্ট সব ডেটা ডিলিট করা হয়েছে।' });
+  } catch (err) {
+    res.status(500).json({ error: 'অ্যাকাউন্ট ডিলিট করা যায়নি।' });
+  }
+});
+
+// Admin: List all users
+app.get('/api/admin/users', requireAuth, requireAdmin, async (req, res) => {
+  try {
+    const users = await User.find({}, '-passwordHash').sort({ createdAt: -1 });
+    res.json(users);
+  } catch (err) {
+    res.status(500).json({ error: 'ইউজার তালিকা লোড করা যায়নি।' });
+  }
+});
+
+// Admin: Update a user
+app.put('/api/admin/users/:id', requireAuth, requireAdmin, async (req, res) => {
+  try {
+    const { name, machineName, phone, viewerPassword, password } = req.body;
+    const update = {};
+    if (name !== undefined) update.name = name.trim();
+    if (machineName !== undefined) update.machineName = machineName.trim();
+    if (phone !== undefined) update.phone = phone.trim();
+    if (viewerPassword !== undefined) update.viewerPassword = viewerPassword.trim();
+    if (password && password.trim()) {
+      update.passwordHash = await bcrypt.hash(password.trim(), 10);
+    }
+    const updated = await User.findByIdAndUpdate(req.params.id, update, {
+      new: true,
+      runValidators: true,
+      select: '-passwordHash',
+    });
+    if (!updated) return res.status(404).json({ error: 'ইউজার পাওয়া যায়নি।' });
+    res.json(updated);
+  } catch (err) {
+    if (err.code === 11000) {
+      return res.status(400).json({ error: 'এই মোবাইল নম্বর দিয়ে আগেই অ্যাকাউন্ট আছে।' });
+    }
+    res.status(500).json({ error: 'ইউজার আপডেট করা যায়নি।' });
+  }
+});
+
+// Admin: Delete a user and their data
+app.delete('/api/admin/users/:id', requireAuth, requireAdmin, async (req, res) => {
+  try {
+    const userId = req.params.id;
+    const deleted = await User.findByIdAndDelete(userId);
+    if (!deleted) return res.status(404).json({ error: 'ইউজার পাওয়া যায়নি।' });
+    await Promise.all([
+      Farmer.deleteMany({ userId }),
+      Expense.deleteMany({ userId }),
+    ]);
+    res.json({ message: 'ইউজার ও সংশ্লিষ্ট সব ডেটা ডিলিট করা হয়েছে।' });
+  } catch (err) {
+    res.status(500).json({ error: 'ইউজার ডিলিট করা যায়নি।' });
+  }
+});
+
 // Dashboard Summary
 app.get('/api/summary', requireAuth, async (req, res) => {
   try {

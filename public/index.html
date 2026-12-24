@@ -61,6 +61,7 @@
             </select>
           </div>
           <button id="setViewerPassBtn" class="dropdown-btn">👁️ ভিউয়ার পাসওয়ার্ড</button>
+          <button id="manageUsersBtn" class="dropdown-btn">👥 ইউজার</button>
           <button id="printBtn" class="dropdown-btn">🖨️ প্রিন্ট করুন</button>
           <button id="logoutBtn" class="dropdown-btn text-red">🚪 লগআউট</button>
         </div>
@@ -288,6 +289,59 @@
         <div class="modal-footer">
           <button type="button" class="btn btn-outline" data-close="expenseModal">বাতিল</button>
           <button type="submit" class="btn btn-primary">সংরক্ষণ করুন</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Users Management Modal (Admin Only) -->
+  <div id="usersModal" class="modal hidden">
+    <div class="modal-content" style="max-width: 680px;">
+      <div class="modal-header">
+        <h3>👥 ইউজার তালিকা</h3>
+        <button class="close-btn" data-close="usersModal">&times;</button>
+      </div>
+      <div class="modal-body" style="max-height: 65vh; overflow-y: auto;">
+        <div id="usersListContainer">লোড হচ্ছে...</div>
+      </div>
+      <div class="modal-footer">
+        <button type="button" class="btn btn-outline" data-close="usersModal">বন্ধ করুন</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Edit User Modal -->
+  <div id="editUserModal" class="modal hidden">
+    <div class="modal-content">
+      <div class="modal-header">
+        <h3>ইউজার এডিট করুন</h3>
+        <button class="close-btn" data-close="editUserModal">&times;</button>
+      </div>
+      <form id="editUserForm">
+        <input type="hidden" id="editUserId" />
+        <div class="form-group">
+          <label>নাম *</label>
+          <input type="text" id="editUserName" required />
+        </div>
+        <div class="form-group">
+          <label>মেশিনের নাম</label>
+          <input type="text" id="editUserMachineName" />
+        </div>
+        <div class="form-group">
+          <label>মোবাইল নম্বর *</label>
+          <input type="text" id="editUserPhone" required />
+        </div>
+        <div class="form-group">
+          <label>ভিউয়ার পাসওয়ার্ড</label>
+          <input type="text" id="editUserViewerPass" placeholder="খালি রাখলে ভিউয়ার লগইন বন্ধ থাকবে" />
+        </div>
+        <div class="form-group">
+          <label>নতুন পাসওয়ার্ড (ঐচ্ছিক)</label>
+          <input type="password" id="editUserPassword" placeholder="পরিবর্তন করতে চাইলে লিখুন" />
+        </div>
+        <div class="modal-footer">
+          <button type="button" class="btn btn-outline" data-close="editUserModal">বাতিল</button>
+          <button type="submit" class="btn btn-primary">আপডেট করুন</button>
         </div>
       </form>
     </div>

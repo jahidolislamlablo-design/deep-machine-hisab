@@ -241,6 +241,7 @@ function showApp() {
   document.getElementById('addFarmerBtn').classList.toggle('hidden', !isAdmin());
   document.getElementById('addExpenseBtn').classList.toggle('hidden', !isAdmin());
   document.getElementById('setViewerPassBtn').classList.toggle('hidden', !isAdmin());
+  document.getElementById('manageUsersBtn').classList.toggle('hidden', !isAdmin());
   loadAllData();
 }
 
@@ -541,3 +542,91 @@ function escapeHtml(str) {
     .replace(/>/g, '&gt;')
     .replace(/"/g, '&quot;');
 }
+
+// ==========================================
+// Admin: User Management (View, Edit, Delete)
+// ==========================================
+let adminUsersCache = [];
+
+document.getElementById('manageUsersBtn').addEventListener('click', () => {
+  document.getElementById('headerDropdown').classList.add('hidden');
+  document.getElementById('usersModal').classList.remove('hidden');
+  loadAdminUsers();
+});
+
+async function loadAdminUsers() {
+  const container = document.getElementById('usersListContainer');
+  container.innerHTML = 'লোড হচ্ছে...';
+  try {
+    const users = await apiFetch('/api/admin/users');
+    adminUsersCache = users;
+    if (!users.length) {
+      container.innerHTML = '<p style="text-align:center; padding:16px;">কোনো ইউজার পাওয়া যায়নি।</p>';
+      return;
+    }
+    container.innerHTML = users
+      .map(
+        (u) => `
+      <div style="border:1px solid #e2e8f0; border-radius:8px; padding:12px; margin-bottom:10px; display:flex; justify-content:space-between; align-items:center; gap:10px; flex-wrap:wrap;">
+        <div>
+          <div style="font-weight:600;">${escapeHtml(u.name)}</div>
+          <div style="font-size:0.9em; color:#475569;">📞 ${escapeHtml(u.phone)} | 💧 ${escapeHtml(u.machineName || '')}</div>
+          <div style="font-size:0.85em; color:#64748b;">ভিউয়ার পাসওয়ার্ড: ${u.viewerPassword ? escapeHtml(u.viewerPassword) : 'নেই'}</div>
+        </div>
+        <div style="display:flex; gap:6px;">
+          <button type="button" class="btn btn-outline" onclick="openEditUserModal('${u._id}')">✏️ এডিট</button>
+          <button type="button" class="btn btn-outline text-red" onclick="deleteAdminUser('${u._id}', '${escapeHtml(u.name)}')">🗑️ ডিলিট</button>
+        </div>
+      </div>`
+      )
+      .join('');
+  } catch (err) {
+    container.innerHTML = `<p class="text-red">${escapeHtml(err.message || 'ইউজার লোড করা যায়নি।')}</p>`;
+  }
+}
+
+window.openEditUserModal = function (id) {
+  const user = adminUsersCache.find((u) => u._id === id);
+  if (!user) return;
+  document.getElementById('editUserId').value = user._id;
+  document.getElementById('editUserName').value = user.name || '';
+  document.getElementById('editUserMachineName').value = user.machineName || '';
+  document.getElementById('editUserPhone').value = user.phone || '';
+  document.getElementById('editUserViewerPass').value = user.viewerPassword || '';
+  document.getElementById('editUserPassword').value = '';
+  document.getElementById('editUserModal').classList.remove('hidden');
+};
+
+document.getElementById('editUserForm').addEventListener('submit', async (e) => {
+  e.preventDefault();
+  const id = document.getElementById('editUserId').value;
+  const payload = {
+    name: document.getElementById('editUserName').value.trim(),
+    machineName: document.getElementById('editUserMachineName').value.trim(),
+    phone: document.getElementById('editUserPhone').value.trim(),
+    viewerPassword: document.getElementById('editUserViewerPass').value.trim(),
+  };
+  const newPass = document.getElementById('editUserPassword').value.trim();
+  if (newPass) payload.password = newPass;
+
+  try {
+    await apiFetch(`/api/admin/users/${id}`, {
+      method: 'PUT',
+      body: JSON.stringify(payload),
+    });
+    document.getElementById('editUserModal').classList.add('hidden');
+    loadAdminUsers();
+  } catch (err) {
+    alert(err.message || 'ইউজার আপডেট করা যায়নি।');
+  }
+});
+
+window.deleteAdminUser = async function (id, name) {
+  if (!confirm(`আপনি কি নিশ্চিত "${name}" এবং তার সব হিসাব ডিলিট করতে চান?`)) return;
+  try {
+    await apiFetch(`/api/admin/users/${id}`, { method: 'DELETE' });
+    loadAdminUsers();
+  } catch (err) {
+    alert(err.message || 'ইউজার ডিলিট করা যায়নি।');
+  }
+};
