@@ -187,7 +187,7 @@ app.post('/api/auth/change-password', requireAuth, requireAdmin, async (req, res
     const { loginPassword, viewerPassword } = req.body;
     const update = {};
     if (loginPassword && loginPassword.trim()) {
-      update.passwordHash = await bcrypt.hash(loginPassword.trim(), 10);
+      update.passwordHash = hashPassword(loginPassword.trim());
     }
     if (viewerPassword !== undefined) {
       update.viewerPassword = viewerPassword.trim();
@@ -244,7 +244,7 @@ app.put('/api/admin/users/:id', requireAuth, requireSuperAdmin, async (req, res)
     if (phone !== undefined) update.phone = phone.trim();
     if (viewerPassword !== undefined) update.viewerPassword = viewerPassword.trim();
     if (password && password.trim()) {
-      update.passwordHash = await bcrypt.hash(password.trim(), 10);
+      update.passwordHash = hashPassword(password.trim());
     }
     const updated = await User.findByIdAndUpdate(req.params.id, update, {
       new: true,
