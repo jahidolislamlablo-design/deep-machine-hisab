@@ -558,7 +558,7 @@ async function loadAdminUsers() {
   const container = document.getElementById('usersListContainer');
   container.innerHTML = 'লোড হচ্ছে...';
   try {
-    const users = await apiFetch('/api/admin/users');
+    const users = await apiFetch('/admin/users');
     adminUsersCache = users;
     if (!users.length) {
       container.innerHTML = '<p style="text-align:center; padding:16px;">কোনো ইউজার পাওয়া যায়নি।</p>';
@@ -610,7 +610,7 @@ document.getElementById('editUserForm').addEventListener('submit', async (e) => 
   if (newPass) payload.password = newPass;
 
   try {
-    await apiFetch(`/api/admin/users/${id}`, {
+    await apiFetch(`/admin/users/${id}`, {
       method: 'PUT',
       body: JSON.stringify(payload),
     });
@@ -624,7 +624,7 @@ document.getElementById('editUserForm').addEventListener('submit', async (e) => 
 window.deleteAdminUser = async function (id, name) {
   if (!confirm(`আপনি কি নিশ্চিত "${name}" এবং তার সব হিসাব ডিলিট করতে চান?`)) return;
   try {
-    await apiFetch(`/api/admin/users/${id}`, { method: 'DELETE' });
+    await apiFetch(`/admin/users/${id}`, { method: 'DELETE' });
     loadAdminUsers();
   } catch (err) {
     alert(err.message || 'ইউজার ডিলিট করা যায়নি।');
