@@ -178,6 +178,27 @@ app.post('/api/auth/viewer-password', requireAuth, requireAdmin, async (req, res
   }
 });
 
+// Change Login & Viewer Password (for registered users)
+app.post('/api/auth/change-password', requireAuth, requireAdmin, async (req, res) => {
+  try {
+    if (!req.user.userId || req.user.userId === 'legacy-admin') {
+      return res.status(400).json({ error: 'মূল অ্যাডমিনের পাসওয়ার্ড Render Environment থেকে পরিবর্তন করতে হবে।' });
+    }
+    const { loginPassword, viewerPassword } = req.body;
+    const update = {};
+    if (loginPassword && loginPassword.trim()) {
+      update.passwordHash = await bcrypt.hash(loginPassword.trim(), 10);
+    }
+    if (viewerPassword !== undefined) {
+      update.viewerPassword = viewerPassword.trim();
+    }
+    await User.findByIdAndUpdate(req.user.userId, update);
+    res.json({ message: 'পাসওয়ার্ড আপডেট করা হয়েছে।' });
+  } catch (err) {
+    res.status(500).json({ error: 'পাসওয়ার্ড আপডেট করা যায়নি।' });
+  }
+});
+
 // Delete Own Account & Related Data
 app.delete('/api/auth/account', requireAuth, requireAdmin, async (req, res) => {
   try {

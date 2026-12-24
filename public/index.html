@@ -60,7 +60,7 @@
               <option value="বোরো ২০২৫">বোরো ২০২৫</option>
             </select>
           </div>
-          <button id="setViewerPassBtn" class="dropdown-btn">👁️ ভিউয়ার পাসওয়ার্ড</button>
+          <button id="setViewerPassBtn" class="dropdown-btn">🔑 পাসওয়ার্ড পরিবর্তন</button>
           <button id="manageUsersBtn" class="dropdown-btn">👥 ইউজার</button>
           <button id="printBtn" class="dropdown-btn">🖨️ প্রিন্ট করুন</button>
           <button id="logoutBtn" class="dropdown-btn text-red">🚪 লগআউট</button>
@@ -342,6 +342,30 @@
         <div class="modal-footer">
           <button type="button" class="btn btn-outline" data-close="editUserModal">বাতিল</button>
           <button type="submit" class="btn btn-primary">আপডেট করুন</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Change Password Modal -->
+  <div id="changePasswordModal" class="modal hidden">
+    <div class="modal-content">
+      <div class="modal-header">
+        <h3>🔑 পাসওয়ার্ড পরিবর্তন</h3>
+        <button class="close-btn" data-close="changePasswordModal">&times;</button>
+      </div>
+      <form id="changePasswordForm">
+        <div class="form-group">
+          <label>নতুন লগইন পাসওয়ার্ড (ঐচ্ছিক)</label>
+          <input type="password" id="newLoginPassword" placeholder="পরিবর্তন করতে চাইলে নতুন পাসওয়ার্ড লিখুন" />
+        </div>
+        <div class="form-group">
+          <label>ভিউয়ার পাসওয়ার্ড</label>
+          <input type="text" id="newViewerPassword" placeholder="খালি রাখলে ভিউয়ার লগইন বন্ধ থাকবে" />
+        </div>
+        <div class="modal-footer">
+          <button type="button" class="btn btn-outline" data-close="changePasswordModal">বাতিল</button>
+          <button type="submit" class="btn btn-primary">সংরক্ষণ করুন</button>
         </div>
       </form>
     </div>

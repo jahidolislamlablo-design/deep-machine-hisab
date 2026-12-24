@@ -61,15 +61,22 @@ function setupEventListeners() {
       : 'নতুন অ্যাকাউন্ট খুলুন';
   });
   document.getElementById('logoutBtn').addEventListener('click', logout);
-  document.getElementById('setViewerPassBtn').addEventListener('click', async () => {
+  document.getElementById('setViewerPassBtn').addEventListener('click', () => {
     document.getElementById('headerDropdown').classList.add('hidden');
-    const vp = prompt('অন্যদের শুধু দেখার জন্য ভিউয়ার পাসওয়ার্ড লিখুন (বন্ধ করতে খালি রেখে OK দিন):');
-    if (vp === null) return;
+    document.getElementById('newLoginPassword').value = '';
+    document.getElementById('newViewerPassword').value = '';
+    document.getElementById('changePasswordModal').classList.remove('hidden');
+  });
+  document.getElementById('changePasswordForm').addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const loginPassword = document.getElementById('newLoginPassword').value.trim();
+    const viewerPassword = document.getElementById('newViewerPassword').value.trim();
     try {
-      const data = await apiFetch('/auth/viewer-password', {
+      const data = await apiFetch('/auth/change-password', {
         method: 'POST',
-        body: JSON.stringify({ viewerPassword: vp }),
+        body: JSON.stringify({ loginPassword, viewerPassword }),
       });
+      document.getElementById('changePasswordModal').classList.add('hidden');
       alert(data.message);
     } catch (err) {
       alert(err.message);
