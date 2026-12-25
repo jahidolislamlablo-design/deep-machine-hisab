@@ -256,7 +256,7 @@ function showApp() {
   document.getElementById('manageUsersBtn').classList.toggle('hidden', !isSuperAdmin());
   const summaryGrid = document.querySelector('.summary-grid');
   if (summaryGrid) summaryGrid.classList.toggle('hidden', isFarmerViewer());
-  const expensesTabBtn = document.querySelector('.tab-btn[data-tab="expenses"]');
+  const expensesTabBtn = document.querySelector('.tab-btn[data-tab="expensesTab"]');
   if (expensesTabBtn) expensesTabBtn.classList.toggle('hidden', isFarmerViewer());
   loadAllData();
 }
