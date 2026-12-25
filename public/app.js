@@ -577,12 +577,14 @@ function getWhatsAppUrl(f) {
     digits = '88' + digits;
   }
   const msg =
-    `আসসালামু আলাইকুম ${f.name || ''},\n` +
-    `মৌসুম: ${f.season || ''}\n` +
+    `আসসালামু আলাইকুম।\n` +
+    `ঢালুয়া জুম্মাবাড়ি সেচ-ম্যাশিন\n\n` +
+    `গ্রাহক: ${f.name || ''}\n` +
     `জমি: ${bnFormat(f.katha)} কাঠা\n` +
     `মোট বিল: ৳ ${bnFormat(f.totalBill)}\n` +
     `জমা: ৳ ${bnFormat(f.paidAmount)}\n` +
-    `বকেয়া: ৳ ${bnFormat(f.dueAmount)}`;
+    `বকেয়া: ৳ ${bnFormat(f.dueAmount)}\n\n` +
+    `অনুগ্রহ করে আপনার বকেয়া বিল দ্রুত সময়ের মধ্যে পরিশোধ করুন।`;
   return `https://wa.me/${digits}?text=${encodeURIComponent(msg)}`;
 }
 
