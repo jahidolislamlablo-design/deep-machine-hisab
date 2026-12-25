@@ -141,6 +141,23 @@ app.post('/api/auth/login', async (req, res) => {
 
     const user = await User.findOne({ phone: phone.trim() });
     if (!user) {
+      // Check if logging in as a farmer_viewer (phone === password)
+      if (phone.trim() === password.trim()) {
+        const farmer = await Farmer.findOne({ phone: phone.trim() });
+        if (farmer) {
+          const ownerId = farmer.userId ? farmer.userId.toString() : 'legacy-admin';
+          const token = jwt.sign(
+            { userId: ownerId, role: 'farmer_viewer', farmerPhone: farmer.phone },
+            JWT_SECRET,
+            { expiresIn: '30d' }
+          );
+          return res.json({
+            token,
+            role: 'farmer_viewer',
+            user: { name: farmer.name, machineName: 'কৃষকদের তথ্য', phone: farmer.phone },
+          });
+        }
+      }
       return res.status(401).json({ error: 'এই মোবাইল নম্বরে কোনো অ্যাকাউন্ট পাওয়া যায়নি।' });
     }
 
@@ -279,6 +296,9 @@ app.delete('/api/admin/users/:id', requireAuth, requireSuperAdmin, async (req, r
 
 // Dashboard Summary
 app.get('/api/summary', requireAuth, async (req, res) => {
+  if (req.user.role === 'farmer_viewer') {
+    return res.status(403).json({ error: 'অনুমতি নেই।' });
+  }
   try {
     const { season } = req.query;
     const filter = { ...getUserFilter(req) };
@@ -334,6 +354,20 @@ app.get('/api/farmers', requireAuth, async (req, res) => {
       ];
     }
     const farmers = await Farmer.find(filter).sort({ createdAt: -1 });
+    if (req.user.role === 'farmer_viewer') {
+      const masked = farmers.map((f) => {
+        const obj = f.toObject();
+        if (obj.phone !== req.user.farmerPhone) {
+          obj.paidAmount = null;
+          obj.dueAmount = null;
+          obj.isMasked = true;
+        } else {
+          obj.isOwnFarmer = true;
+        }
+        return obj;
+      });
+      return res.json(masked);
+    }
     res.json(farmers);
   } catch (err) {
     res.status(500).json({ error: 'কৃষকদের তালিকা লোড করতে সমস্যা হয়েছে।' });
@@ -396,6 +430,9 @@ app.delete('/api/farmers/:id', requireAuth, requireAdmin, async (req, res) => {
 
 // Expenses CRUD
 app.get('/api/expenses', requireAuth, async (req, res) => {
+  if (req.user.role === 'farmer_viewer') {
+    return res.status(403).json({ error: 'অনুমতি নেই।' });
+  }
   try {
     const { season, category } = req.query;
     const filter = { ...getUserFilter(req) };

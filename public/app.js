@@ -7,6 +7,7 @@ let expensesList = [];
 
 const isAdmin = () => userRole === 'admin';
 const isSuperAdmin = () => isSuperAdminUser;
+const isFarmerViewer = () => userRole === 'farmer_viewer';
 
 const bnFormat = (num) => Number(num || 0).toLocaleString('bn-BD');
 
@@ -253,6 +254,10 @@ function showApp() {
   document.getElementById('addExpenseBtn').classList.toggle('hidden', !isAdmin());
   document.getElementById('setViewerPassBtn').classList.toggle('hidden', !isAdmin());
   document.getElementById('manageUsersBtn').classList.toggle('hidden', !isSuperAdmin());
+  const summaryGrid = document.querySelector('.summary-grid');
+  if (summaryGrid) summaryGrid.classList.toggle('hidden', isFarmerViewer());
+  const expensesTabBtn = document.querySelector('.tab-btn[data-tab="expenses"]');
+  if (expensesTabBtn) expensesTabBtn.classList.toggle('hidden', isFarmerViewer());
   loadAllData();
 }
 
@@ -269,6 +274,10 @@ function logout() {
 }
 
 async function loadAllData() {
+  if (isFarmerViewer()) {
+    await loadFarmers();
+    return;
+  }
   await Promise.all([loadSummary(), loadFarmers(), loadExpenses()]);
 }
 
@@ -316,12 +325,14 @@ async function loadFarmers() {
         <td>${bnFormat(f.katha)}</td>
         <td>৳ ${bnFormat(f.ratePerKatha)}</td>
         <td><strong>৳ ${bnFormat(f.totalBill)}</strong></td>
-        <td class="text-green">৳ ${bnFormat(f.paidAmount)}</td>
+        <td class="text-green">${f.isMasked ? '—' : `৳ ${bnFormat(f.paidAmount)}`}</td>
         <td>
           ${
-            f.dueAmount > 0
-              ? `<span class="badge badge-due">বকেয়া ৳ ${bnFormat(f.dueAmount)}</span>`
-              : `<span class="badge badge-paid">পরিশোধিত</span>`
+            f.isMasked
+              ? '—'
+              : f.dueAmount > 0
+                ? `<span class="badge badge-due">বকেয়া ৳ ${bnFormat(f.dueAmount)}</span>`
+                : `<span class="badge badge-paid">পরিশোধিত</span>`
           }
         </td>
         <td class="no-print">
