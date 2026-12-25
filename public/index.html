@@ -4,6 +4,12 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>ডিপ মেশিন সেচ ও হিসাব</title>
+  <meta name="theme-color" content="#0f766e" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="default" />
+  <meta name="apple-mobile-web-app-title" content="ডিপ মেশিন" />
+  <link rel="manifest" href="/manifest.json" />
+  <link rel="apple-touch-icon" href="/icon-192.png" />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Hind+Siliguri:wght@400;500;600;700&display=swap" rel="stylesheet" />
@@ -371,6 +377,22 @@
     </div>
   </div>
 
+  <!-- PWA Install Prompt Banner -->
+  <div id="pwaInstallBanner" class="pwa-install-banner hidden" role="dialog" aria-label="অ্যাপ ইনস্টল করুন">
+    <div class="pwa-install-content">
+      <img src="/icon-192.png" alt="অ্যাপ আইকন" class="pwa-install-icon" />
+      <div class="pwa-install-text">
+        <strong>অ্যাপ হিসেবে ইনস্টল করুন</strong>
+        <small id="pwaInstallHint">সহজে ব্যবহার করতে ফোনের হোম স্ক্রিনে যোগ করুন</small>
+      </div>
+    </div>
+    <div class="pwa-install-actions">
+      <button id="pwaInstallBtn" type="button" class="btn btn-primary btn-sm">ইনস্টল করুন</button>
+      <button id="pwaDismissBtn" type="button" class="pwa-dismiss-btn" aria-label="বন্ধ করুন">&times;</button>
+    </div>
+  </div>
+
   <script src="app.js"></script>
+  <script src="pwa.js"></script>
 </body>
 </html>
