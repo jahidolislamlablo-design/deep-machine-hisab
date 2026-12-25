@@ -366,7 +366,9 @@ app.get('/api/farmers', requireAuth, async (req, res) => {
         }
         return obj;
       });
-      return res.json(masked);
+      const own = masked.filter((f) => f.isOwnFarmer);
+      const others = masked.filter((f) => !f.isOwnFarmer);
+      return res.json([...own, ...others]);
     }
     res.json(farmers);
   } catch (err) {
