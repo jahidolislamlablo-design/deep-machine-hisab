@@ -5,8 +5,7 @@ const STATIC_ASSETS = [
   '/style.css',
   '/app.js',
   '/manifest.json',
-  '/icon-192.png',
-  '/icon-512.png'
+  '/lablo.jpg'
 ];
 
 self.addEventListener('install', (event) => {
