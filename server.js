@@ -143,7 +143,7 @@ app.post('/api/auth/login', async (req, res) => {
     if (!user) {
       // Check if logging in as a farmer_viewer (phone === password)
       if (phone.trim() === password.trim()) {
-        const farmer = await Farmer.findOne({ phone: phone.trim() });
+        const farmer = await Farmer.findOne({ phone: phone.trim() }).sort({ createdAt: -1 });
         if (farmer) {
           const ownerId = farmer.userId ? farmer.userId.toString() : 'legacy-admin';
           const token = jwt.sign(
