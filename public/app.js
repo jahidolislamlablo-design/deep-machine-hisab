@@ -556,6 +556,21 @@ function escapeHtml(str) {
     .replace(/"/g, '&quot;');
 }
 
+function getWhatsAppUrl(f) {
+  let digits = String(f.phone || '').replace(/\D/g, '');
+  if (digits.startsWith('01') && digits.length === 11) {
+    digits = '88' + digits;
+  }
+  const msg =
+    `আসসালামু আলাইকুম ${f.name || ''},\n` +
+    `মৌসুম: ${f.season || ''}\n` +
+    `জমি: ${bnFormat(f.katha)} কাঠা\n` +
+    `মোট বিল: ৳ ${bnFormat(f.totalBill)}\n` +
+    `জমা: ৳ ${bnFormat(f.paidAmount)}\n` +
+    `বকেয়া: ৳ ${bnFormat(f.dueAmount)}`;
+  return `https://wa.me/${digits}?text=${encodeURIComponent(msg)}`;
+}
+
 // ==========================================
 // Admin: User Management (View, Edit, Delete)
 // ==========================================
