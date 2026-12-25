@@ -103,18 +103,47 @@ function setupEventListeners() {
         farmersRes.json(),
         expensesRes.json(),
       ]);
-      const backup = {
-        exportedAt: new Date().toISOString(),
-        farmers,
-        expenses,
+      const csvEscape = (v) => {
+        const s = String(v ?? '').replace(/"/g, '""');
+        return `"${s}"`;
       };
-      const blob = new Blob([JSON.stringify(backup, null, 2)], {
-        type: 'application/json',
+      const rows = [];
+      rows.push(['কৃষকের হিসাব'].map(csvEscape).join(','));
+      rows.push(['মৌসুম', 'নাম', 'ফোন', 'জমি (কাঠা)', 'দর', 'মোট বিল', 'জমা', 'বকেয়া', 'নোট'].map(csvEscape).join(','));
+      for (const f of farmers) {
+        rows.push([
+          f.season || '',
+          f.name || '',
+          f.phone || '',
+          f.katha ?? 0,
+          f.ratePerKatha ?? 0,
+          f.totalBill ?? 0,
+          f.paidAmount ?? 0,
+          f.dueAmount ?? 0,
+          f.note || '',
+        ].map(csvEscape).join(','));
+      }
+      rows.push('');
+      rows.push(['মেশিন খরচ'].map(csvEscape).join(','));
+      rows.push(['মৌসুম', 'তারিখ', 'বিবরণ', 'ধরন', 'টাকা', 'নোট'].map(csvEscape).join(','));
+      for (const e of expenses) {
+        rows.push([
+          e.season || '',
+          e.date ? String(e.date).slice(0, 10) : '',
+          e.title || '',
+          e.category || '',
+          e.amount ?? 0,
+          e.note || '',
+        ].map(csvEscape).join(','));
+      }
+      const csvContent = '\uFEFF' + rows.join('\r\n');
+      const blob = new Blob([csvContent], {
+        type: 'text/csv;charset=utf-8;',
       });
       const url = URL.createObjectURL(blob);
       const a = document.createElement('a');
       a.href = url;
-      a.download = `hisab-backup-${new Date().toISOString().slice(0, 10)}.json`;
+      a.download = `hisab-backup-${new Date().toISOString().slice(0, 10)}.csv`;
       document.body.appendChild(a);
       a.click();
       a.remove();
