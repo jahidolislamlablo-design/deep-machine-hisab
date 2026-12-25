@@ -87,6 +87,42 @@ function setupEventListeners() {
     document.getElementById('headerDropdown').classList.add('hidden');
     window.print();
   });
+
+  document.getElementById('backupBtn').addEventListener('click', async () => {
+    document.getElementById('headerDropdown').classList.add('hidden');
+    try {
+      const headers = { Authorization: `Bearer ${authToken}` };
+      const [farmersRes, expensesRes] = await Promise.all([
+        fetch(`${API_BASE}/farmers?season=${encodeURIComponent('সব')}`, { headers }),
+        fetch(`${API_BASE}/expenses?season=${encodeURIComponent('সব')}`, { headers }),
+      ]);
+      if (!farmersRes.ok || !expensesRes.ok) {
+        throw new Error('ব্যাকআপ ডেটা আনা যায়নি');
+      }
+      const [farmers, expenses] = await Promise.all([
+        farmersRes.json(),
+        expensesRes.json(),
+      ]);
+      const backup = {
+        exportedAt: new Date().toISOString(),
+        farmers,
+        expenses,
+      };
+      const blob = new Blob([JSON.stringify(backup, null, 2)], {
+        type: 'application/json',
+      });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `hisab-backup-${new Date().toISOString().slice(0, 10)}.json`;
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      URL.revokeObjectURL(url);
+    } catch (err) {
+      alert(err.message || 'ব্যাকআপ ডাউনলোড করতে সমস্যা হয়েছে');
+    }
+  });
   seasonFilter.addEventListener('change', () => {
     localStorage.setItem('dm_season', seasonFilter.value);
     document.getElementById('headerDropdown').classList.add('hidden');
@@ -253,6 +289,7 @@ function showApp() {
   document.getElementById('addFarmerBtn').classList.toggle('hidden', !isAdmin());
   document.getElementById('addExpenseBtn').classList.toggle('hidden', !isAdmin());
   document.getElementById('setViewerPassBtn').classList.toggle('hidden', !isAdmin());
+  document.getElementById('backupBtn').classList.toggle('hidden', !isAdmin());
   document.getElementById('manageUsersBtn').classList.toggle('hidden', !isSuperAdmin());
   const summaryGrid = document.querySelector('.summary-grid');
   if (summaryGrid) summaryGrid.classList.toggle('hidden', isFarmerViewer());
