@@ -52,6 +52,14 @@ const apiLimiter = rateLimit({
 });
 app.use('/api/', apiLimiter);
 
+const authLimiter = rateLimit({
+  windowMs: 15 * 60 * 1000,
+  max: 20,
+  standardHeaders: true,
+  legacyHeaders: false,
+  message: { error: 'অতিরিক্ত লগইন চেষ্টা করা হয়েছে। ১৫ মিনিট পর আবার চেষ্টা করুন।' },
+});
+
 // Auth Middleware
 function requireAuth(req, res, next) {
   const authHeader = req.headers.authorization;
@@ -84,7 +92,7 @@ app.get('/api/health', (req, res) => {
 });
 
 // Register
-app.post('/api/auth/register', async (req, res) => {
+app.post('/api/auth/register', authLimiter, async (req, res) => {
   try {
     const { name, machineName, phone, password } = req.body;
     if (!name || !phone || !password) {
@@ -112,7 +120,7 @@ app.post('/api/auth/register', async (req, res) => {
 });
 
 // Login
-app.post('/api/auth/login', async (req, res) => {
+app.post('/api/auth/login', authLimiter, async (req, res) => {
   try {
     const { phone, password } = req.body;
     if (!password) {
@@ -348,9 +356,10 @@ app.get('/api/farmers', requireAuth, async (req, res) => {
     if (season && season !== 'সব') filter.season = season;
     if (onlyDue === 'true') filter.dueAmount = { $gt: 0 };
     if (search) {
+      const safeSearch = String(search).replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
       filter.$or = [
-        { name: { $regex: search, $options: 'i' } },
-        { phone: { $regex: search, $options: 'i' } },
+        { name: { $regex: safeSearch, $options: 'i' } },
+        { phone: { $regex: safeSearch, $options: 'i' } },
       ];
     }
     const farmers = await Farmer.find(filter).sort({ createdAt: -1 });
