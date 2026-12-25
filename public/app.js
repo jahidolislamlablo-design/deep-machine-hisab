@@ -329,6 +329,10 @@ async function loadFarmers() {
             ${
               isAdmin()
                 ? `${
+                    f.phone
+                      ? `<a href="${getWhatsAppUrl(f)}" target="_blank" rel="noopener noreferrer" class="btn btn-outline btn-sm" title="WhatsApp মেসেজ পাঠান">💬 WhatsApp</a>`
+                      : ''
+                  }${
                     f.dueAmount > 0
                       ? `<button class="btn btn-primary btn-sm" onclick="openPayModal('${f._id}')">টাকা জমা</button>`
                       : ''
